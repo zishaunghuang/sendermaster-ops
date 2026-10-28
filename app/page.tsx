@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { TenantBilling, PricingManager } from "./billing";
 
 type Actor = { id: string; email: string; role: string };
 type Tenant = {
@@ -38,13 +39,27 @@ type Row = Record<string, any>;
 const sections = [
   "运营概览",
   "商户管理",
+  "套餐与定价",
   "积压审核",
   "告警中心",
   "操作记录",
   "管理员管理",
 ];
 const statusNames: Record<string, string> = {
-  SENT: "发送", DELIVERED: "送达", BOUNCED: "退信", COMPLAINED: "投诉", OPENED: "打开", CLICKED: "点击", DELIVERY_DELAYED: "延迟", SUPPRESSED: "已抑制",
+  SENT: "发送",
+  DELIVERED: "送达",
+  BOUNCED: "退信",
+  COMPLAINED: "投诉",
+  OPENED: "打开",
+  CLICKED: "点击",
+  DELIVERY_DELAYED: "延迟",
+  SUPPRESSED: "已抑制",
+  ACTIVE: "订阅有效",
+  NONE: "未订阅",
+  PAST_DUE: "付款失败",
+  CANCELED: "已结束",
+  EXPIRED: "已到期",
+  PAUSED: "已暂停",
   ENABLED: "允许发送",
   REINSTATED: "允许发送",
   DISABLED: "AWS 暂停",
@@ -98,6 +113,9 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [overview, setOverview] = useState<Row>({});
   const [merchants, setMerchants] = useState<Merchant[]>([]);
+  const [billingRows, setBillingRows] = useState<Row[]>([]);
+  const [detailTab, setDetailTab] = useState("套餐与计费");
+  const [billingFilter, setBillingFilter] = useState("all");
   const [detail, setDetail] = useState<Merchant | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [query, setQuery] = useState("");
@@ -151,9 +169,10 @@ export default function Home() {
     if (section === "运营概览") setOverview(await api("core/overview"));
     if (section === "商户管理") {
       const data = await api(
-        `core/organizations?q=${encodeURIComponent(query)}&page=${page}&status=${filter}`,
+        `core/organizations?q=${encodeURIComponent(query)}&page=${page}&status=${filter}&billingStatus=${billingFilter}`,
       );
       setMerchants(data.items);
+      setBillingRows(data.billing ?? []);
       setTotal(data.total);
     }
     if (section === "积压审核") {
@@ -174,8 +193,9 @@ export default function Home() {
   }
   useEffect(() => {
     if (actor) void run(load);
-  }, [actor, section, page, filter]);
+  }, [actor, section, page, filter, billingFilter]);
   async function open(id: string) {
+    if (id !== detail?.id) setDetailTab("套餐与计费");
     setDetail(await api(`core/organizations/${id}`));
   }
   async function command(input: Row) {
@@ -401,7 +421,7 @@ export default function Home() {
                   setPage(1);
                 }}
               >
-                <span>{["◈", "▤", "◷", "△", "≡", "◇"][i]}</span>
+                <span>{["◈", "▤", "▤", "◷", "△", "≡", "◇"][i]}</span>
                 {name}
               </button>
             ))}
@@ -545,6 +565,21 @@ export default function Home() {
                 <option value="connected">已接入租户</option>
                 <option value="pending">未接入租户</option>
               </select>
+              <select
+                aria-label="计费状态筛选"
+                value={billingFilter}
+                onChange={(e) => {
+                  setBillingFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">全部计费状态</option>
+                <option value="paid">付费用户</option>
+                <option value="free">免费 / 未订阅</option>
+                <option value="overdue">付款失败</option>
+                <option value="expiring">七天内结束订阅</option>
+                <option value="warning">发送额度达 80%</option>
+              </select>
             </form>
             <div className="table-wrap">
               <table>
@@ -555,6 +590,7 @@ export default function Home() {
                     <th>租户接入</th>
                     <th>发送状态</th>
                     <th>额度模式</th>
+                    <th>套餐与月费</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -615,6 +651,44 @@ export default function Home() {
                         <td>
                           {label(m.sendingTenants[0]?.limitMode ?? "observe")}
                         </td>
+                        <td>
+                          {billingRows
+                            .filter((b) => b.organizationId === m.id)
+                            .map((b) => (
+                              <div key={b.id}>
+                                <strong>
+                                  {b.name} ·{" "}
+                                  {b.monthlyCents == null
+                                    ? "待核实"
+                                    : `$${(b.monthlyCents / 100).toFixed(2)}/月`}
+                                </strong>
+                                <small>
+                                  {b.provider} ·{" "}
+                                  {b.environment === "TEST" ? "测试" : "正式"}
+                                </small>
+                                {b.plans.length ? (
+                                  b.plans.map((p: Row) => (
+                                    <small key={p.channel}>
+                                      {(
+                                        {
+                                          EMAIL: "邮件",
+                                          SMS: "SMS",
+                                          WHATSAPP: "WhatsApp",
+                                        } as Record<string, string>
+                                      )[p.channel] ?? p.channel}{" "}
+                                      · {p.name ?? "待核实"} · {label(p.status)}{" "}
+                                      ·{" "}
+                                      {p.currentPeriodEnd
+                                        ? time(p.currentPeriodEnd)
+                                        : "—"}
+                                    </small>
+                                  ))
+                                ) : (
+                                  <small>免费 / 未订阅</small>
+                                )}
+                              </div>
+                            ))}
+                        </td>
                       </tr>
                     ))}
                 </tbody>
@@ -649,184 +723,224 @@ export default function Home() {
             <button className="link" onClick={() => setDetail(null)}>
               ← 返回商户列表
             </button>
-            <div className="detail-grid">
-              <section className="panel">
-                <h2>发送健康状态</h2>
-                {tenant ? (
-                  <>
-                    <Badge
-                      value={tenant.localPaused ? "暂停" : tenant.awsStatus}
-                    />
-                    <dl>
-                      <dt>SES 租户</dt>
-                      <dd className="mono">{tenant.tenantName}</dd>
-                      <dt>最新同步</dt>
-                      <dd>{time(tenant.lastSyncedAt)}</dd>
-                      <dt>受阻原因</dt>
-                      <dd>{tenant.pauseReason || tenant.syncError || "无"}</dd>
-                    </dl>
-                    {tenant.findings?.map((f, i) => (
-                      <p key={i} className="notice error">
-                        {f.Impact} · {f.Description}
-                      </p>
-                    ))}
-                    {actor.role !== "VIEWER" && (
-                      <div className="actions">
-                        <button
-                          className="danger-button"
-                          disabled={busy}
-                          onClick={() =>
-                            setPending({
-                              action: "pause",
-                              tenant,
-                              org: detail.id,
-                            })
-                          }
-                        >
-                          暂停发送
-                        </button>
-                        {actor.role === "OWNER" && (
+            <div className="billing-tabs" role="tablist" aria-label="商户详情">
+              {["套餐与计费", "发送管理", "概览", "操作记录"].map((tab) => (
+                <button
+                  key={tab}
+                  role="tab"
+                  aria-selected={detailTab === tab}
+                  className={detailTab === tab ? "active" : "secondary"}
+                  onClick={() => setDetailTab(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+            {detailTab === "套餐与计费" && (
+              <TenantBilling
+                key={detail.id}
+                organizationId={detail.id}
+                role={actor.role}
+              />
+            )}
+            {detailTab === "发送管理" && (
+              <div className="detail-grid">
+                <section className="panel">
+                  <h2>发送健康状态</h2>
+                  {tenant ? (
+                    <>
+                      <Badge
+                        value={tenant.localPaused ? "暂停" : tenant.awsStatus}
+                      />
+                      <dl>
+                        <dt>SES 租户</dt>
+                        <dd className="mono">{tenant.tenantName}</dd>
+                        <dt>最新同步</dt>
+                        <dd>{time(tenant.lastSyncedAt)}</dd>
+                        <dt>受阻原因</dt>
+                        <dd>
+                          {tenant.pauseReason || tenant.syncError || "无"}
+                        </dd>
+                      </dl>
+                      {tenant.findings?.map((f, i) => (
+                        <p key={i} className="notice error">
+                          {f.Impact} · {f.Description}
+                        </p>
+                      ))}
+                      {actor.role !== "VIEWER" && (
+                        <div className="actions">
                           <button
+                            className="danger-button"
                             disabled={busy}
                             onClick={() =>
                               setPending({
-                                action: "resume",
+                                action: "pause",
                                 tenant,
                                 org: detail.id,
                               })
                             }
                           >
-                            恢复发送权限
+                            暂停发送
                           </button>
-                        )}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <Empty>
-                    该商户尚未接入 SES 租户。完成迁移后可设置发送策略。
-                  </Empty>
-                )}
-              </section>
+                          {actor.role === "OWNER" && (
+                            <button
+                              disabled={busy}
+                              onClick={() =>
+                                setPending({
+                                  action: "resume",
+                                  tenant,
+                                  org: detail.id,
+                                })
+                              }
+                            >
+                              恢复发送权限
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <Empty>
+                      该商户尚未接入 SES 租户。完成迁移后可设置发送策略。
+                    </Empty>
+                  )}
+                </section>
+                <section className="panel">
+                  <h2>商户发送额度</h2>
+                  {tenant && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        void run(() =>
+                          command({
+                            organizationId: detail.id,
+                            version: tenant.version,
+                            action: "policy",
+                            limitMode: f.get("mode"),
+                            ratePerSecond: f.get("rate")
+                              ? Number(f.get("rate"))
+                              : null,
+                            rollingDayLimit: f.get("day")
+                              ? Number(f.get("day"))
+                              : null,
+                            reason: f.get("reason"),
+                          }),
+                        );
+                      }}
+                      key={tenant.version}
+                    >
+                      <label>
+                        每秒速率
+                        <input
+                          disabled={actor.role === "VIEWER"}
+                          type="number"
+                          name="rate"
+                          min="0.01"
+                          step="0.01"
+                          defaultValue={tenant.ratePerSecond ?? ""}
+                          placeholder="不限制"
+                        />
+                      </label>
+                      <label>
+                        滚动 24 小时上限
+                        <input
+                          disabled={actor.role === "VIEWER"}
+                          type="number"
+                          name="day"
+                          min="1"
+                          defaultValue={tenant.rollingDayLimit ?? ""}
+                          placeholder="不限制"
+                        />
+                      </label>
+                      <label>
+                        执行方式
+                        <select
+                          name="mode"
+                          defaultValue={tenant.limitMode}
+                          disabled={actor.role === "VIEWER"}
+                        >
+                          <option value="observe">观察：统计并告警</option>
+                          <option value="enforce">拦截：超额等待</option>
+                        </select>
+                      </label>
+                      {actor.role !== "VIEWER" && (
+                        <>
+                          <label>
+                            修改原因
+                            <input
+                              name="reason"
+                              minLength={5}
+                              maxLength={1000}
+                              required
+                            />
+                          </label>
+                          <button disabled={busy}>保存发送设置</button>
+                        </>
+                      )}
+                    </form>
+                  )}
+                </section>
+              </div>
+            )}
+            {detailTab === "操作记录" && (
               <section className="panel">
-                <h2>商户发送额度</h2>
-                {tenant && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      void run(() =>
-                        command({
-                          organizationId: detail.id,
-                          version: tenant.version,
-                          action: "policy",
-                          limitMode: f.get("mode"),
-                          ratePerSecond: f.get("rate")
-                            ? Number(f.get("rate"))
-                            : null,
-                          rollingDayLimit: f.get("day")
-                            ? Number(f.get("day"))
-                            : null,
-                          reason: f.get("reason"),
-                        }),
-                      );
-                    }}
-                    key={tenant.version}
-                  >
-                    <label>
-                      每秒速率
-                      <input
-                        disabled={actor.role === "VIEWER"}
-                        type="number"
-                        name="rate"
-                        min="0.01"
-                        step="0.01"
-                        defaultValue={tenant.ratePerSecond ?? ""}
-                        placeholder="不限制"
-                      />
-                    </label>
-                    <label>
-                      滚动 24 小时上限
-                      <input
-                        disabled={actor.role === "VIEWER"}
-                        type="number"
-                        name="day"
-                        min="1"
-                        defaultValue={tenant.rollingDayLimit ?? ""}
-                        placeholder="不限制"
-                      />
-                    </label>
-                    <label>
-                      执行方式
-                      <select
-                        name="mode"
-                        defaultValue={tenant.limitMode}
-                        disabled={actor.role === "VIEWER"}
-                      >
-                        <option value="observe">观察：统计并告警</option>
-                        <option value="enforce">拦截：超额等待</option>
-                      </select>
-                    </label>
-                    {actor.role !== "VIEWER" && (
-                      <>
-                        <label>
-                          修改原因
-                          <input
-                            name="reason"
-                            minLength={5}
-                            maxLength={1000}
-                            required
-                          />
-                        </label>
-                        <button disabled={busy}>保存发送设置</button>
-                      </>
-                    )}
-                  </form>
-                )}
+                <h2>商户操作记录</h2>
+                {((detail as unknown as Row).operations ?? []).map((r: Row) => (
+                  <p key={r.id}>
+                    {time(r.createdAt)} · {r.action} · {r.reason} · {r.status}
+                  </p>
+                ))}
+                <p className="muted">
+                  计费变更与赠送记录在“套餐与计费”内按站点展示。
+                </p>
               </section>
-            </div>
-            <section className="panel">
-              <h2>站点与域名</h2>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>站点</th>
-                      <th>服务商</th>
-                      <th>域名</th>
-                      <th>配置集</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.sites.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.name}</td>
-                        <td>{s.emailProvider?.provider || "—"}</td>
-                        <td>{s.emailProvider?.brandDomain || "—"}</td>
-                        <td className="mono">
-                          {s.emailProvider?.configurationSetName || "—"}
-                        </td>
+            )}
+            {detailTab === "概览" && (
+              <section className="panel">
+                <h2>站点与域名</h2>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>站点</th>
+                        <th>服务商</th>
+                        <th>域名</th>
+                        <th>配置集</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <h2>近 30 天邮件事件</h2>
-              <div className="event-strip">
-                {detail.events?.length ? (
-                  detail.events.map((e) => (
-                    <span key={e.type}>
-                      {label(e.type)}
-                      <b>{e._count}</b>
-                    </span>
-                  ))
-                ) : (
-                  <p className="muted">暂无邮件事件。</p>
-                )}
-              </div>
-            </section>
+                    </thead>
+                    <tbody>
+                      {detail.sites.map((s) => (
+                        <tr key={s.id}>
+                          <td>{s.name}</td>
+                          <td>{s.emailProvider?.provider || "—"}</td>
+                          <td>{s.emailProvider?.brandDomain || "—"}</td>
+                          <td className="mono">
+                            {s.emailProvider?.configurationSetName || "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <h2>近 30 天邮件事件</h2>
+                <div className="event-strip">
+                  {detail.events?.length ? (
+                    detail.events.map((e) => (
+                      <span key={e.type}>
+                        {label(e.type)}
+                        <b>{e._count}</b>
+                      </span>
+                    ))
+                  ) : (
+                    <p className="muted">暂无邮件事件。</p>
+                  )}
+                </div>
+              </section>
+            )}
           </>
         )}
+        {section === "套餐与定价" && <PricingManager role={actor.role} />}
         {section === "积压审核" && (
           <>
             <form
@@ -1248,7 +1362,10 @@ export default function Home() {
                       <article key={m.id}>
                         <strong>{m.subject}</strong>
                         <p>{m.recipientEmail || m.toEmails.join("、")}</p>
-                        <details><summary>查看正文文本</summary><pre>{m.previewText || "无正文文本"}</pre></details>
+                        <details>
+                          <summary>查看正文文本</summary>
+                          <pre>{m.previewText || "无正文文本"}</pre>
+                        </details>
                         <small>
                           {time(m.createdAt)} ·{" "}
                           {m.campaignId || "会话 / 自动化"}

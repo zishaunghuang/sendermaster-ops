@@ -69,6 +69,21 @@
                 "pending"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "billingStatus",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "paid",
+                "free",
+                "overdue",
+                "expiring",
+                "warning"
+              ]
+            }
           }
         ],
         "security": [
@@ -403,6 +418,267 @@
           }
         }
       }
+    },
+    "/v2/internal/ops/billing/prices/draft": {
+      "post": {
+        "summary": "Owner-only billing prices/draft",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingPriceDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/prices/publish": {
+      "post": {
+        "summary": "Owner-only billing prices/publish",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingPricePublish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/prices/retire": {
+      "post": {
+        "summary": "Owner-only billing prices/retire",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingPricePublish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/preview": {
+      "post": {
+        "summary": "Owner-only billing preview",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingPlanPreview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/confirm": {
+      "post": {
+        "summary": "Owner-only billing confirm",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingPlanConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/manage": {
+      "post": {
+        "summary": "Owner-only billing manage",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingRenewalManage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/grant": {
+      "post": {
+        "summary": "Owner-only billing grant",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingGrant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/sync": {
+      "post": {
+        "summary": "Owner-only billing sync",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingSiteAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Persisted operation result; inspect pending or unknown status before retrying"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/catalog": {
+      "get": {
+        "summary": "Read billing catalog",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative billing snapshot"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/billing/organization/{id}": {
+      "get": {
+        "summary": "Read billing organization/{id}",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative billing snapshot"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "query",
+            "name": "siteId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -568,6 +844,355 @@
           }
         },
         "additionalProperties": true
+      },
+      "BillingPriceDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "baseKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "scopeSiteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contacts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "emails": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "baseKey",
+          "name",
+          "priceCents"
+        ]
+      },
+      "BillingPricePublish": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "priceKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "productId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "priceKey"
+        ]
+      },
+      "BillingPlanPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "siteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "channel": {
+            "enum": [
+              "EMAIL",
+              "SMS",
+              "WHATSAPP"
+            ]
+          },
+          "planKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "effective": {
+            "enum": [
+              "next_billing_date",
+              "immediately"
+            ]
+          },
+          "durationMonths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "siteId",
+          "channel",
+          "planKey",
+          "effective"
+        ]
+      },
+      "BillingPlanConfirm": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "siteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "quoteOperationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "siteId",
+          "quoteOperationId"
+        ]
+      },
+      "BillingRenewalManage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "siteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "channel": {
+            "enum": [
+              "EMAIL",
+              "SMS",
+              "WHATSAPP"
+            ]
+          },
+          "action": {
+            "enum": [
+              "cancel",
+              "resume",
+              "cancel-scheduled"
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "siteId",
+          "channel",
+          "action"
+        ]
+      },
+      "BillingGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "siteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "channel": {
+            "enum": [
+              "EMAIL",
+              "SMS",
+              "WHATSAPP",
+              "PUSH"
+            ]
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "periodId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "siteId",
+          "channel",
+          "units",
+          "periodId",
+          "expiresAt"
+        ]
+      },
+      "BillingSiteAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 100
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "TEST",
+              "LIVE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "siteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "operationId",
+          "environment",
+          "reason",
+          "siteId"
+        ]
       }
     },
     "securitySchemes": {

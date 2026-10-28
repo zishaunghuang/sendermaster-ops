@@ -30,3 +30,7 @@ contracts/openapi.json 来自 robot_store/docs/ops/openapi.json。升级接口�
 部署用 deploy/sendermaster-ops.service、nginx.conf、release.sh。独立仓库 CI 在 main 测试通过后自动部署 sendermaster-ops，只重启运维后台；不会部署或重启 robot_store。详见 [自动发布说明](deploy/README.md)。发布前先安装核心系统内部路径的公网 deny 规则，再确认 DNS/TLS 和服务端防火墙。只授予部署用户重启 sendermaster-ops 的 sudo 权限；不要授予读取 robot_store 环境的权限。数据库备份包含 MFA 密文和会话摘要，应与 MFA 密钥分开保管。
 
 生产灰度、AWS 事件栈、迁移和回滚的唯一执行说明位于 robot_store/docs/ops/runbook.md。本地构建通过不等于已经上线；生产 IAM、SNS 订阅、DNS 证书与真实邮箱验收需要独立完成。
+
+## 套餐与计费
+
+商户详情新增站点套餐、用量进度、套餐变更和本期赠送；“套餐与定价”管理不可变价格版本及站点专属价格。计费写操作仅限 OWNER 最近五分钟 MFA，且需核心开启 Dodo 配置。部署此版本前，先应用 robot_store 的 `20261028020000_ops_billing_management` 迁移并部署核心服务。操作流程和异常核实以 robot_store/docs/ops/billing-management.md 为准。发布价格需要已有 Dodo 月付商品 ID；本版本不会自动创建支付商品或自动改动已有合同。

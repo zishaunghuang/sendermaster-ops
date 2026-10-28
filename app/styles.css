@@ -690,3 +690,213 @@ dd {
     scroll-behavior: auto !important;
   }
 }
+
+/* Commercial billing keeps the operations surface and explicit card outlines. */
+.billing-content {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.billing-site-row,
+.billing-card-heading,
+.billing-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.billing-site-row label {
+  min-width: 240px;
+}
+.billing-site-row select {
+  margin: 0;
+}
+.billing-card-heading h2 {
+  margin: 0;
+}
+.billing-card-heading > div:last-child {
+  display: grid;
+  gap: 10px;
+}
+.billing-total h2 {
+  font-size: 30px;
+  margin: 4px 0;
+}
+.billing-total small {
+  font-size: 14px;
+  font-weight: 400;
+}
+.billing-total p {
+  max-width: 400px;
+}
+.billing-channel-grid,
+.billing-email-meters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.billing-channel-grid > .panel {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.billing-channel-grid h2 {
+  margin: 0;
+}
+.billing-email-meters {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.billing-email-meters > * + * {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.billing-meter {
+  display: grid;
+  gap: 8px;
+}
+.billing-meter strong {
+  font-size: 25px;
+}
+.billing-meter b {
+  float: right;
+}
+.billing-meter progress,
+.billing-track {
+  display: block;
+  width: 100%;
+  height: 9px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e7ecf0;
+}
+.billing-meter progress {
+  appearance: none;
+}
+.billing-meter progress::-webkit-progress-bar {
+  background: #e7ecf0;
+}
+.billing-meter progress::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 8px;
+}
+.billing-meter progress::-moz-progress-bar {
+  background: var(--blue);
+}
+.billing-meter small {
+  color: var(--muted);
+}
+.billing-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+}
+.billing-tabs .active {
+  background: var(--nav);
+}
+.billing-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 20px 80px #0003;
+}
+.billing-modal::backdrop {
+  background: #11283e77;
+}
+.billing-modal textarea {
+  width: 100%;
+  min-height: 80px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+}
+.billing-modal form {
+  display: grid;
+  gap: 16px;
+}
+.billing-modal label {
+  display: grid;
+  gap: 6px;
+}
+.billing-renewal-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.billing-modal h2 {
+  margin-top: 0;
+}
+.billing-modal .actions {
+  flex-wrap: wrap;
+}
+.billing-modal label div {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .billing-channel-grid,
+  .billing-email-meters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .billing-email-meters > * + * {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+    padding-top: 20px;
+  }
+  .billing-site-row label {
+    min-width: 0;
+    width: 100%;
+  }
+  .billing-card-heading {
+    align-items: flex-start;
+  }
+  .billing-modal {
+    padding: 20px;
+  }
+  .billing-total {
+    align-items: flex-start;
+  }
+  .billing-tabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .billing-content .panel {
+    padding: 20px;
+  }
+  .billing-content {
+    gap: 16px;
+  }
+}
+.billing-content > .panel {
+  margin: 0;
+}
+.billing-total h2 small {
+  display: inline;
+  font-size: 14px;
+}
+.billing-card-heading small {
+  white-space: normal;
+}
+.billing-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+.billing-content > * {
+  min-width: 0;
+}
+.billing-total > * {
+  min-width: 0;
+}
+.billing-site-row select {
+  width: 100%;
+}

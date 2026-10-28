@@ -148,6 +148,382 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/internal/ops/billing/prices/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing prices/draft */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingPriceDraft"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/prices/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing prices/publish */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingPricePublish"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/prices/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing prices/retire */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingPricePublish"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing preview */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingPlanPreview"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing confirm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingPlanConfirm"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing manage */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingRenewalManage"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing grant */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingGrant"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Owner-only billing sync */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BillingSiteAction"];
+                };
+            };
+            responses: {
+                /** @description Persisted operation result; inspect pending or unknown status before retrying */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read billing catalog */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Authoritative billing snapshot */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/billing/organization/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read billing organization/{id} */
+        get: {
+            parameters: {
+                query?: {
+                    siteId?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Authoritative billing snapshot */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -190,6 +566,79 @@ export interface components {
             updatedAt?: string;
         } & {
             [key: string]: unknown;
+        };
+        BillingPriceDraft: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            baseKey: string;
+            name: string;
+            priceCents: number;
+            scopeSiteId?: string;
+            contacts?: number;
+            emails?: number;
+            units?: number;
+        };
+        BillingPricePublish: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            priceKey: string;
+            productId?: string;
+        };
+        BillingPlanPreview: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            siteId: string;
+            /** @enum {unknown} */
+            channel: "EMAIL" | "SMS" | "WHATSAPP";
+            planKey: string;
+            /** @enum {unknown} */
+            effective: "next_billing_date" | "immediately";
+            durationMonths?: number;
+        };
+        BillingPlanConfirm: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            siteId: string;
+            quoteOperationId: string;
+        };
+        BillingRenewalManage: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            siteId: string;
+            /** @enum {unknown} */
+            channel: "EMAIL" | "SMS" | "WHATSAPP";
+            /** @enum {unknown} */
+            action: "cancel" | "resume" | "cancel-scheduled";
+        };
+        BillingGrant: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            siteId: string;
+            /** @enum {unknown} */
+            channel: "EMAIL" | "SMS" | "WHATSAPP" | "PUSH";
+            units: number;
+            periodId: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        BillingSiteAction: {
+            operationId: string;
+            /** @enum {string} */
+            environment: "TEST" | "LIVE";
+            reason: string;
+            siteId: string;
         };
     };
     responses: never;
@@ -247,6 +696,7 @@ export interface operations {
                 q?: string;
                 page?: string;
                 status?: "all" | "paused" | "connected" | "pending";
+                billingStatus?: "all" | "paid" | "free" | "overdue" | "expiring" | "warning";
             };
             header?: never;
             path?: never;
