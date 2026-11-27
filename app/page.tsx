@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { MIN_PASSWORD_LENGTH } from "../lib/password-policy";
 import { TenantBilling, PricingManager } from "./billing";
 
 type Actor = { id: string; email: string; role: string };
@@ -298,11 +299,11 @@ export default function Home() {
                     }}
                   >
                     <label>
-                      设置密码（至少 14 个字符）
+                      设置密码（至少 {MIN_PASSWORD_LENGTH} 个字符）
                       <input
                         name="password"
                         type="password"
-                        minLength={14}
+                        minLength={MIN_PASSWORD_LENGTH}
                         maxLength={128}
                         autoComplete="new-password"
                         required

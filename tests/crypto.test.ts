@@ -9,11 +9,11 @@ import {
 } from "../lib/crypto";
 process.env.MFA_ENCRYPTION_KEY = "a".repeat(64);
 test("password verification and length limits", () => {
-  const encoded = hashPassword("correct horse stable orchard");
-  assert(verifyPassword("correct horse stable orchard", encoded));
+  const encoded = hashPassword("test1234");
+  assert(verifyPassword("test1234", encoded));
   assert(!verifyPassword("wrong", encoded));
   assert(!verifyPassword("wrong", null));
-  assert.throws(() => hashPassword("short"));
+  assert.throws(() => hashPassword("test123"));
 });
 test("MFA secrets are authenticated ciphertext with random IVs", () => {
   const a = encrypt("TOPSECRET"),

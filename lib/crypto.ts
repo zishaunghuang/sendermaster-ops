@@ -6,11 +6,13 @@ import {
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
+import { MIN_PASSWORD_LENGTH } from "./password-policy";
+
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export function hashPassword(password: string) {
-  if (password.length < 14 || password.length > 128)
-    throw new Error("密码需要 14–128 个字符");
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > 128)
+    throw new Error(`密码需要 ${MIN_PASSWORD_LENGTH}–128 个字符`);
   const salt = randomBytes(16).toString("hex");
   return `${salt}:${scryptSync(password, salt, 64, { N: 32768, maxmem: 64 * 1024 * 1024 }).toString("hex")}`;
 }

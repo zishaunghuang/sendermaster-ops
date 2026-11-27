@@ -17,6 +17,7 @@ test(
       throw new Error("isolated ops database required");
     const base = "http://127.0.0.1:3010";
     const origin = process.env.OPS_ORIGIN!;
+    const ownerPassword = "test1234";
     let cookie = "";
     const ids: string[] = [];
     async function request(
@@ -73,7 +74,7 @@ test(
       const activated = await request("auth", {
         action: "activate",
         token,
-        password: "test-owned-password-long-enough",
+        password: ownerPassword,
         code,
       });
       assert.equal(activated.r.status, 200);
@@ -128,7 +129,7 @@ test(
       const recovered = await request("auth", {
         action: "login",
         email: owner.email,
-        password: "test-owned-password-long-enough",
+        password: ownerPassword,
         code: activated.data.recoveryCodes[0],
         recovery: true,
       });
@@ -140,7 +141,7 @@ test(
           await request("auth", {
             action: "login",
             email: owner.email,
-            password: "test-owned-password-long-enough",
+            password: ownerPassword,
             code: activated.data.recoveryCodes[0],
             recovery: true,
           })
