@@ -900,3 +900,317 @@ dd {
 .billing-site-row select {
   width: 100%;
 }
+
+.site-quotas {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  min-width: 0;
+}
+
+.quota-toolbar,
+.quota-tools,
+.quota-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quota-toolbar label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.quota-toolbar select {
+  max-width: min(100%, 350px);
+}
+
+.quota-tools,
+.quota-legend {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.quota-attention {
+  color: #87500b;
+}
+
+.quota-table table {
+  width: 100%;
+  min-width: 690px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quota-table th[scope="row"] {
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+  text-transform: none;
+}
+
+.quota-table :is(th, td) {
+  padding: 12px 14px;
+}
+
+.quota-table button {
+  padding: 5px 10px;
+  color: var(--blue);
+}
+
+.quota-meter {
+  display: flex;
+  height: 5px;
+  width: min(100%, 110px);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--paper);
+  margin-top: 5px;
+}
+
+.quota-meter i,
+.quota-legend i {
+  background: var(--blue);
+}
+
+.quota-meter i + i,
+.quota-legend i + i {
+  background: #a9c4ff;
+}
+
+.quota-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.quota-legend i + i {
+  margin-left: 8px;
+}
+
+.quota-warning {
+  background: #fff3df;
+  color: #83500d;
+}
+
+.quota-history {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: white;
+}
+
+.quota-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.quota-history ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.quota-history li {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.quota-drawer {
+  color: var(--ink);
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px 0 0 12px;
+  padding: 0;
+  inset: 0 0 0 auto;
+  margin: 0 0 0 auto;
+  width: min(100%, 440px);
+  max-width: 100%;
+  min-height: 100%;
+  max-height: 100%;
+  overflow: auto;
+  box-shadow: -12px 0 38px #11283e26;
+}
+
+.quota-drawer::backdrop {
+  background: #11283e70;
+}
+
+.quota-drawer form {
+  gap: 0;
+}
+
+.quota-drawer :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.quota-drawer-head,
+.quota-current,
+.quota-drawer-body,
+.quota-drawer-footer {
+  padding: 16px 20px;
+}
+
+.quota-drawer-head,
+.quota-drawer-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.quota-close {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.quota-current,
+.quota-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quota-current {
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+
+.quota-drawer-body {
+  display: grid;
+  gap: 14px;
+}
+
+.quota-fields label {
+  justify-content: start;
+  display: grid;
+  align-content: start;
+}
+
+.quota-fields :is(input, select),
+.quota-drawer textarea {
+  width: 100%;
+}
+
+.quota-drawer textarea {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.quota-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--paper);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.quota-switch button {
+  background: transparent;
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 5px;
+}
+
+.quota-switch button[aria-pressed="true"] {
+  background: white;
+  color: var(--blue);
+}
+
+.quota-impact div {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.quota-impact dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.quota-impact dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+}
+
+.quota-drawer-footer {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+}
+
+@media (max-width: 480px) {
+  .quota-toolbar select {
+    width: min(70vw, 300px);
+  }
+
+  .quota-drawer-head,
+  .quota-current,
+  .quota-drawer-body,
+  .quota-drawer-footer {
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 680px) {
+  .quota-table :is(table, tbody) {
+    display: block;
+    min-width: 0;
+  }
+
+  .quota-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .quota-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .quota-table :is(th, td) {
+    padding: 5px 8px;
+    border-bottom: 0;
+  }
+
+  .quota-table th[scope="row"] {
+    grid-column: 1 / -1;
+  }
+
+  .quota-table td[data-column]::before {
+    content: attr(data-column);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .quota-table .quota-row-action {
+    grid-column: 1 / -1;
+  }
+}

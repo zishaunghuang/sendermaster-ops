@@ -679,6 +679,127 @@
           }
         ]
       }
+    },
+    "/v2/internal/ops/quotas/organization/{id}": {
+      "get": {
+        "operationId": "readSiteQuotas",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "siteId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteQuotaOverview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown merchant or site"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/quotas/preview": {
+      "post": {
+        "operationId": "previewSiteQuota",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteQuotaChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteQuotaPreview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner permission or recent MFA required"
+          },
+          "409": {
+            "description": "Preview expired or impact changed"
+          }
+        }
+      }
+    },
+    "/v2/internal/ops/quotas/confirm": {
+      "post": {
+        "operationId": "confirmSiteQuota",
+        "security": [
+          {
+            "OpsClaims": [],
+            "OpsSignature": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteQuotaConfirmation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteQuotaConfirmed"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Owner permission or recent MFA required"
+          },
+          "409": {
+            "description": "Preview expired or impact changed"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1193,6 +1314,343 @@
           "reason",
           "siteId"
         ]
+      },
+      "SiteQuotaMetric": {
+        "type": "string",
+        "enum": [
+          "EMAIL",
+          "CONTACTS",
+          "SMS",
+          "WHATSAPP",
+          "PUSH",
+          "AI_EMAIL"
+        ]
+      },
+      "SiteQuotaMode": {
+        "type": "string",
+        "enum": [
+          "observe",
+          "enforce"
+        ]
+      },
+      "SiteQuotaImpact": {
+        "type": "object",
+        "required": [
+          "limit",
+          "bonus",
+          "cap",
+          "mode",
+          "remaining",
+          "blocked"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "bonus": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cap": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SiteQuotaMode"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "blocked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SiteQuotaSnapshot": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SiteQuotaImpact"
+          },
+          {
+            "type": "object",
+            "required": [
+              "metric",
+              "used",
+              "reserved",
+              "startsAt",
+              "endsAt",
+              "source",
+              "override",
+              "policyVersion"
+            ],
+            "properties": {
+              "metric": {
+                "$ref": "#/components/schemas/SiteQuotaMetric"
+              },
+              "used": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reserved": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "startsAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "endsAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "site",
+                  "default",
+                  "none"
+                ]
+              },
+              "override": {
+                "type": "integer",
+                "minimum": 0,
+                "nullable": true
+              },
+              "policyVersion": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "SiteQuotaRow": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SiteQuotaSnapshot"
+          },
+          {
+            "type": "object",
+            "required": [
+              "available"
+            ],
+            "properties": {
+              "available": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "SiteQuotaChange": {
+        "type": "object",
+        "required": [
+          "organizationId",
+          "siteId",
+          "metric",
+          "action",
+          "reason"
+        ],
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "siteId": {
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/SiteQuotaMetric"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "limit",
+              "grant"
+            ]
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "mode": {
+            "$ref": "#/components/schemas/SiteQuotaMode"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "SiteQuotaPreview": {
+        "type": "object",
+        "required": [
+          "previewId",
+          "validUntil",
+          "before",
+          "after",
+          "expiresAt"
+        ],
+        "properties": {
+          "previewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "$ref": "#/components/schemas/SiteQuotaSnapshot"
+          },
+          "after": {
+            "$ref": "#/components/schemas/SiteQuotaImpact"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "SiteQuotaConfirmation": {
+        "type": "object",
+        "required": [
+          "previewId"
+        ],
+        "properties": {
+          "previewId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SiteQuotaConfirmed": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SiteQuotaOverview": {
+        "type": "object",
+        "required": [
+          "sites",
+          "selectedSiteId",
+          "metrics",
+          "records"
+        ],
+        "properties": {
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "integrationPlatform"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "integrationPlatform": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "selectedSiteId": {
+            "type": "string",
+            "nullable": true
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteQuotaRow"
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "actorId",
+                "reason",
+                "createdAt",
+                "result",
+                "before"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "actorId": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "result": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SiteQuotaImpact"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "metric",
+                        "action"
+                      ],
+                      "properties": {
+                        "metric": {
+                          "$ref": "#/components/schemas/SiteQuotaMetric"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "limit",
+                            "grant"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                "before": {
+                  "$ref": "#/components/schemas/SiteQuotaSnapshot"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

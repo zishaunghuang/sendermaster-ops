@@ -524,6 +524,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/internal/ops/quotas/organization/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readSiteQuotas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/quotas/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewSiteQuota"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/internal/ops/quotas/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmSiteQuota"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -639,6 +687,87 @@ export interface components {
             environment: "TEST" | "LIVE";
             reason: string;
             siteId: string;
+        };
+        /** @enum {string} */
+        SiteQuotaMetric: "EMAIL" | "CONTACTS" | "SMS" | "WHATSAPP" | "PUSH" | "AI_EMAIL";
+        /** @enum {string} */
+        SiteQuotaMode: "observe" | "enforce";
+        SiteQuotaImpact: {
+            limit: number | null;
+            bonus: number;
+            cap: number | null;
+            mode: components["schemas"]["SiteQuotaMode"];
+            remaining: number | null;
+            blocked: boolean;
+        };
+        SiteQuotaSnapshot: components["schemas"]["SiteQuotaImpact"] & {
+            metric: components["schemas"]["SiteQuotaMetric"];
+            used: number;
+            reserved: number;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            /** @enum {string} */
+            source: "site" | "default" | "none";
+            override: number | null;
+            policyVersion: number;
+        };
+        SiteQuotaRow: components["schemas"]["SiteQuotaSnapshot"] & {
+            available: boolean;
+        };
+        SiteQuotaChange: {
+            organizationId: string;
+            siteId: string;
+            metric: components["schemas"]["SiteQuotaMetric"];
+            /** @enum {string} */
+            action: "limit" | "grant";
+            units?: number | null;
+            mode?: components["schemas"]["SiteQuotaMode"];
+            /** Format: date-time */
+            expiresAt?: string;
+            reason: string;
+        };
+        SiteQuotaPreview: {
+            /** Format: uuid */
+            previewId: string;
+            /** Format: date-time */
+            validUntil: string;
+            before: components["schemas"]["SiteQuotaSnapshot"];
+            after: components["schemas"]["SiteQuotaImpact"];
+            /** Format: date-time */
+            expiresAt: string | null;
+        };
+        SiteQuotaConfirmation: {
+            /** Format: uuid */
+            previewId: string;
+        };
+        SiteQuotaConfirmed: {
+            ok: boolean;
+        };
+        SiteQuotaOverview: {
+            sites: {
+                id: string;
+                name: string;
+                integrationPlatform: string | null;
+            }[];
+            selectedSiteId: string | null;
+            /** Format: date-time */
+            asOf?: string;
+            metrics: components["schemas"]["SiteQuotaRow"][];
+            records: {
+                id: string;
+                actorId: string;
+                reason: string;
+                /** Format: date-time */
+                createdAt: string;
+                result: components["schemas"]["SiteQuotaImpact"] & {
+                    metric: components["schemas"]["SiteQuotaMetric"];
+                    /** @enum {string} */
+                    action: "limit" | "grant";
+                };
+                before: components["schemas"]["SiteQuotaSnapshot"];
+            }[];
         };
     };
     responses: never;
@@ -1044,6 +1173,113 @@ export interface operations {
                 content?: never;
             };
             /** @description Version conflict or changed review batch */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readSiteQuotas: {
+        parameters: {
+            query?: {
+                siteId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteQuotaOverview"];
+                };
+            };
+            /** @description Unknown merchant or site */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewSiteQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteQuotaChange"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteQuotaPreview"];
+                };
+            };
+            /** @description Owner permission or recent MFA required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Preview expired or impact changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmSiteQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteQuotaConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteQuotaConfirmed"];
+                };
+            };
+            /** @description Owner permission or recent MFA required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Preview expired or impact changed */
             409: {
                 headers: {
                     [name: string]: unknown;

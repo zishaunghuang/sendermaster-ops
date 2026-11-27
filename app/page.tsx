@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MIN_PASSWORD_LENGTH } from "../lib/password-policy";
 import { TenantBilling, PricingManager } from "./billing";
+import { TenantQuotas } from "./site-quotas";
 
 type Actor = { id: string; email: string; role: string };
 type Tenant = {
@@ -725,7 +726,7 @@ export default function Home() {
               ← 返回商户列表
             </button>
             <div className="billing-tabs" role="tablist" aria-label="商户详情">
-              {["套餐与计费", "发送管理", "概览", "操作记录"].map((tab) => (
+              {["套餐与计费", "用量与额度", "发送管理", "概览", "操作记录"].map((tab) => (
                 <button
                   key={tab}
                   role="tab"
@@ -739,6 +740,13 @@ export default function Home() {
             </div>
             {detailTab === "套餐与计费" && (
               <TenantBilling
+                key={detail.id}
+                organizationId={detail.id}
+                role={actor.role}
+              />
+            )}
+            {detailTab === "用量与额度" && (
+              <TenantQuotas
                 key={detail.id}
                 organizationId={detail.id}
                 role={actor.role}

@@ -3,7 +3,7 @@ import type { components } from "./api-types";
 import { createHash, randomUUID, sign } from "node:crypto";
 import { session, HttpError } from "./auth";
 export async function core(path: string, method = "GET", value?: unknown) {
-  const s = await session(false, method !== "GET");
+  const s = await session(false, method !== "GET" && path !== "/v2/internal/ops/quotas/preview");
   if (method !== "GET" && s.admin.role === "VIEWER")
     throw new HttpError(403, "只读账号不可修改");
   const base = new URL(
