@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { TOTP } from "otpauth";
 import { db } from "../lib/db";
 import { digest } from "../lib/crypto";
+import { polarisScriptUrl } from "../lib/polaris";
 const enabled = process.env.RUN_OPS_HTTP_TESTS === "1";
 test(
   "real HTTP enrollment, MFA replay, independent roles and session revocation",
@@ -39,6 +40,17 @@ test(
       return { r, data, cookie: r.headers.get("set-cookie")?.split(";")[0] };
     }
     try {
+      const login = await fetch(base);
+      assert.equal(login.status, 200);
+      assert.match(await login.text(), /平台管理员登录/);
+      assert(
+        !login.headers
+          .get("content-security-policy")
+          ?.includes(polarisScriptUrl),
+      );
+      const anonymous = await fetch(base + "/console", { redirect: "manual" });
+      assert.equal(anonymous.status, 307);
+      assert.equal(anonymous.headers.get("location"), "/");
       assert.equal((await request("admins")).r.status, 401);
       assert.equal(
         (
@@ -81,6 +93,30 @@ test(
       assert.equal(activated.data.recoveryCodes.length, 10);
       cookie = activated.cookie!;
       assert.equal((await request("auth")).data.role, "OWNER");
+      const consolePage = await fetch(base + "/console", {
+        headers: { cookie },
+      });
+      assert.equal(consolePage.status, 200);
+      assert(
+        consolePage.headers
+          .get("content-security-policy")
+          ?.includes(polarisScriptUrl),
+      );
+      assert.match(await consolePage.text(), /运营概览/);
+      const entry = await fetch(base, {
+        headers: { cookie },
+        redirect: "manual",
+      });
+      assert.equal(entry.headers.get("location"), "/console");
+      const enrollmentPage = await fetch(base + "/?setup=" + token, {
+        headers: { cookie },
+      });
+      assert.equal(enrollmentPage.status, 200);
+      assert(
+        !enrollmentPage.headers
+          .get("content-security-policy")
+          ?.includes(polarisScriptUrl),
+      );
       assert.equal(
         (await request("auth", { action: "reauth", code })).r.status,
         401,

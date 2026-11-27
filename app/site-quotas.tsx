@@ -1,6 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  Button,
+  Card,
+  Dialog,
+  Empty,
+  Notice,
+  SelectField,
+  StatusBadge,
+} from "./ui";
 import type { components } from "../lib/api-types";
 
 type Schemas = components["schemas"];
@@ -42,22 +51,28 @@ function period(row: Row) {
   );
 }
 
-function status(row: Row) {
-  if (!row.available) return { label: "未就绪", tone: "", attention: false };
-  if (row.blocked) return { label: "已拦截", tone: "danger", attention: true };
+function status(row: Row): {
+  label: string;
+  tone: "neutral" | "critical" | "warning" | "info";
+  attention: boolean;
+} {
+  if (!row.available)
+    return { label: "未就绪", tone: "neutral", attention: false };
+  if (row.blocked)
+    return { label: "已拦截", tone: "critical", attention: true };
   if (row.cap === null)
-    return { label: "未设置上限", tone: "", attention: false };
+    return { label: "未设置上限", tone: "neutral", attention: false };
   if (row.used + row.reserved >= row.cap * 0.8) {
     const reached = row.used + row.reserved >= row.cap;
     return {
       label: reached ? "已达上限" : "接近上限",
-      tone: "quota-warning",
+      tone: "warning",
       attention: true,
     };
   }
   return {
     label: row.mode === "enforce" ? "拦截模式" : "观察模式",
-    tone: row.mode === "enforce" ? "good" : "",
+    tone: row.mode === "enforce" ? "info" : "neutral",
     attention: false,
   };
 }
@@ -93,7 +108,7 @@ async function request<T>(
 }
 
 function Meter({ row }: { row: Row }) {
-  if (!row.cap) return null;
+  if (row.cap === null || row.cap <= 0) return null;
   const used = Math.min(100, (row.used / row.cap) * 100);
   const reserved = Math.min(100 - used, (row.reserved / row.cap) * 100);
   return (
@@ -104,20 +119,94 @@ function Meter({ row }: { row: Row }) {
   );
 }
 
+function QuotaCard({
+  row,
+  owner,
+  onManage,
+}: {
+  row: Row;
+  owner: boolean;
+  onManage: (trigger: HTMLElement) => void;
+}) {
+  const info = metrics[row.metric];
+  const state = status(row);
+  return (
+    <Card className="quota-card" aria-label={info.name} data-tone={state.tone}>
+      <div className="quota-card-heading">
+        <div>
+          <h2>{info.name}</h2>
+          <small>{info.basis}</small>
+        </div>
+        <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
+      </div>
+      <div className="quota-usage">
+        <div>
+          <span className="quota-label">已用</span>
+          <strong>
+            {number.format(row.used)} <span>{info.unit}</span>
+          </strong>
+        </div>
+        {row.metric !== "CONTACTS" && (
+          <span className="quota-reserved">
+            预留 {quantity(row.reserved, row.metric)}
+          </span>
+        )}
+      </div>
+      <div className="quota-meter-slot">
+        <Meter row={row} />
+      </div>
+      <dl className="quota-values">
+        <div>
+          <dt>上限</dt>
+          <dd>{quantity(row.cap, row.metric)}</dd>
+        </div>
+        <div>
+          <dt>剩余</dt>
+          <dd>
+            {row.remaining === null ? "—" : quantity(row.remaining, row.metric)}
+          </dd>
+        </div>
+      </dl>
+      <div className="quota-card-footer">
+        <div>
+          <small>
+            {period(row)} · {source[row.source]}
+            {row.cap !== null && row.bonus > 0 ? " + 本期赠送" : ""}
+          </small>
+          {state.attention && !row.blocked && (
+            <small>{row.mode === "enforce" ? "拦截模式" : "观察模式"}</small>
+          )}
+        </div>
+        {owner && (
+          <Button
+            type="button"
+            className="secondary"
+            aria-label={(row.available ? "管理" : "详情") + info.name}
+            onClick={(event) => onManage(event.currentTarget)}
+          >
+            {row.available ? "管理" : "详情"}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function QuotaEditor({
   row,
   organizationId,
   site,
   onClose,
   onSaved,
+  returnFocus,
 }: {
   row: Row;
   organizationId: string;
   site: Overview["sites"][number];
   onClose: () => void;
   onSaved: () => void;
+  returnFocus: HTMLElement;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [action, setAction] = useState<Change["action"]>("limit");
   const [units, setUnits] = useState(
     row.override === null ? "" : String(row.override),
@@ -135,12 +224,6 @@ function QuotaEditor({
   const [error, setError] = useState("");
   const grant = action === "grant";
   const metric = metrics[row.metric];
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
 
   function selectAction(next: Change["action"]) {
     if (next === action) return;
@@ -214,21 +297,19 @@ function QuotaEditor({
   }
 
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
       className="quota-drawer"
-      aria-label={metric.name + "额度"}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
+      label={metric.name + "额度"}
+      busy={busy}
+      onClose={onClose}
+      returnFocus={returnFocus}
     >
       <header className="quota-drawer-head">
         <div>
           <small>{site.name} · 站点额度</small>
           <h2>{metric.name}额度</h2>
         </div>
-        <button
+        <Button
           type="button"
           className="link quota-close"
           onClick={onClose}
@@ -236,7 +317,7 @@ function QuotaEditor({
           aria-label="关闭"
         >
           ×
-        </button>
+        </Button>
       </header>
       <div className="quota-current">
         <div>
@@ -257,11 +338,7 @@ function QuotaEditor({
       ) : (
         <form onSubmit={submit}>
           <div className="quota-drawer-body">
-            {error && (
-              <p role="alert" className="notice error">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="critical">{error}</Notice>}
             {!preview ? (
               <>
                 {!!row.endsAt && row.limit !== null && (
@@ -270,22 +347,22 @@ function QuotaEditor({
                     role="group"
                     aria-label="调额操作"
                   >
-                    <button
+                    <Button
                       type="button"
                       aria-pressed={!grant}
                       disabled={busy}
                       onClick={() => selectAction("limit")}
                     >
                       设置上限
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       aria-pressed={grant}
                       disabled={busy}
                       onClick={() => selectAction("grant")}
                     >
                       赠送本期额度
-                    </button>
+                    </Button>
                   </div>
                 )}
                 <div className="quota-fields">
@@ -392,15 +469,13 @@ function QuotaEditor({
                   </div>
                 </dl>
                 {preview.after.blocked ? (
-                  <p className="notice error" role="status">
+                  <Notice tone="critical">
                     {row.metric === "CONTACTS"
                       ? "新增营销邮件会受阻，联系人同步和退订仍然可用。"
                       : "额度已用尽，新增用量会受阻。"}
-                  </p>
+                  </Notice>
                 ) : (
-                  <p className="notice" role="status">
-                    保存会保留当前已用和预留用量。
-                  </p>
+                  <Notice>保存会保留当前已用和预留用量。</Notice>
                 )}
                 {Date.now() >= verifiedUntil && (
                   <label>
@@ -420,7 +495,7 @@ function QuotaEditor({
             )}
           </div>
           <footer className="quota-drawer-footer">
-            <button
+            <Button
               type="button"
               className="secondary"
               disabled={busy}
@@ -433,23 +508,25 @@ function QuotaEditor({
               }}
             >
               {preview ? "返回修改" : "取消"}
-            </button>
-            <button disabled={busy}>
+            </Button>
+            <Button disabled={busy}>
               {busy ? "处理中…" : preview ? "确认生效" : "预览变更"}
-            </button>
+            </Button>
           </footer>
         </form>
       )}
-    </dialog>
+    </Dialog>
   );
 }
 
 export function TenantQuotas({
   organizationId,
   role,
+  refresh,
 }: {
   organizationId: string;
   role: string;
+  refresh: number;
 }) {
   const [data, setData] = useState<Overview | null>(null);
   const [siteId, setSiteId] = useState("");
@@ -458,10 +535,16 @@ export function TenantQuotas({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [attentionOnly, setAttentionOnly] = useState(false);
-  const [editing, setEditing] = useState<Row | null>(null);
+  const [editing, setEditing] = useState<{
+    row: Row;
+    trigger: HTMLElement;
+  } | null>(null);
+  const focusAfterSave = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError("");
     const query = siteId ? "?siteId=" + encodeURIComponent(siteId) : "";
     request<Overview>(
       "core/quotas/organization/" + encodeURIComponent(organizationId) + query,
@@ -478,7 +561,12 @@ export function TenantQuotas({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [organizationId, siteId, revision]);
+  }, [organizationId, siteId, revision, refresh]);
+
+  useEffect(() => {
+    if (notice && !loading)
+      focusAfterSave.current?.focus({ preventScroll: true });
+  }, [notice, loading]);
 
   const site = data?.sites.find((s) => s.id === data.selectedSiteId);
   const displayed =
@@ -494,32 +582,30 @@ export function TenantQuotas({
     <section className="site-quotas" aria-label="用量与额度">
       {data && data.sites.length > 0 && (
         <div className="quota-toolbar">
-          <label>
-            站点
-            <select
-              value={siteId || data.selectedSiteId || ""}
-              onChange={(e) => {
-                setSiteId(e.target.value);
-                setEditing(null);
-                setError("");
-                setNotice("");
-                setLoading(true);
-              }}
-            >
-              {data.sites.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {platform(s.integrationPlatform)
-                    ? " · " + platform(s.integrationPlatform)
-                    : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="站点"
+            value={siteId || data.selectedSiteId || ""}
+            options={data.sites.map((site) => ({
+              value: site.id,
+              label: [site.name, platform(site.integrationPlatform)]
+                .filter(Boolean)
+                .join(" · "),
+            }))}
+            onChange={(value) => {
+              if (value === (siteId || data.selectedSiteId)) return;
+              setSiteId(value);
+              setEditing(null);
+              setNotice("");
+              setLoading(true);
+            }}
+          />
           <div className="quota-tools">
-            <span className={attention ? "quota-attention" : "muted"}>
-              {attention ? attention + " 项需要关注" : "暂无额度预警"}
-            </span>
+            {displayed &&
+              (attention > 0 ? (
+                <StatusBadge tone="warning">{attention} 项需要关注</StatusBadge>
+              ) : (
+                <span>暂无额度预警</span>
+              ))}
             <label>
               <input
                 type="checkbox"
@@ -532,157 +618,103 @@ export function TenantQuotas({
         </div>
       )}
       {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
+        <div tabIndex={-1} ref={focusAfterSave} className="quota-saved">
+          <Notice tone="success">{notice}</Notice>
+        </div>
       )}
       {error && (
-        <div className="notice error" role="alert">
+        <Notice tone="critical">
           {error}{" "}
-          <button
+          <Button
             type="button"
             className="link"
             onClick={() => {
               setError("");
               setLoading(true);
-              setRevision((n) => n + 1);
+              setRevision((value) => value + 1);
             }}
           >
             重试
-          </button>
-        </div>
+          </Button>
+        </Notice>
       )}
       {loading && (
-        <p role="status" className="empty">
-          正在读取站点用量…
-        </p>
+        <Card>
+          <div role="status">
+            <Empty>正在读取站点用量…</Empty>
+          </div>
+        </Card>
       )}
-      {!loading && !error && !site && <p className="empty">此商户暂无站点。</p>}
+      {!loading && !error && !site && (
+        <Card>
+          <Empty>此商户暂无站点。</Empty>
+        </Card>
+      )}
       {displayed && (
         <>
-          <div className="table-wrap quota-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>项目</th>
-                  <th>已用 / 预留</th>
-                  <th>上限 / 剩余</th>
-                  <th>周期 / 来源</th>
-                  <th>状态</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const info = metrics[row.metric];
-                  const state = status(row);
-                  return (
-                    <tr key={row.metric}>
-                      <th scope="row">
-                        <strong>{info.name}</strong>
-                        <small>{info.basis}</small>
-                      </th>
-                      <td data-column="已用 / 预留">
-                        <strong>{quantity(row.used, row.metric)}</strong>
-                        {row.metric !== "CONTACTS" && (
-                          <small>预留 {number.format(row.reserved)}</small>
-                        )}
-                      </td>
-                      <td data-column="上限 / 剩余">
-                        <strong>{quantity(row.cap, row.metric)}</strong>
-                        {row.remaining !== null && (
-                          <small>剩余 {number.format(row.remaining)}</small>
-                        )}
-                        <Meter row={row} />
-                      </td>
-                      <td data-column="周期 / 来源">
-                        {period(row)}
-                        <small>
-                          {source[row.source]}
-                          {row.cap !== null && row.bonus > 0
-                            ? " + 本期赠送"
-                            : ""}
-                        </small>
-                      </td>
-                      <td>
-                        <span className={"badge " + state.tone}>
-                          {state.label}
-                        </span>
-                        {state.attention && !row.blocked && (
-                          <small>
-                            {row.mode === "enforce" ? "拦截模式" : "观察模式"}
-                          </small>
-                        )}
-                      </td>
-                      <td className="quota-row-action">
-                        {role === "OWNER" ? (
-                          <button
-                            type="button"
-                            className="secondary"
-                            aria-label={
-                              (row.available ? "管理" : "详情") + info.name
-                            }
-                            onClick={() => setEditing(row)}
-                          >
-                            {row.available ? "管理" : "详情"}
-                          </button>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {!rows.length && (
-              <p className="empty">当前站点没有需要关注的项目。</p>
-            )}
-          </div>
+          {rows.length > 0 ? (
+            <div className="quota-grid">
+              {rows.map((row) => (
+                <QuotaCard
+                  key={row.metric}
+                  row={row}
+                  owner={role === "OWNER"}
+                  onManage={(trigger) => setEditing({ row, trigger })}
+                />
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <Empty>当前站点没有需要关注的项目。</Empty>
+            </Card>
+          )}
           <div className="quota-legend">
             <span>
               <i /> 已用 <i /> 已预留
             </span>
             <span>剩余额度已扣除预留 · 套餐权益见「套餐与计费」</span>
           </div>
-          <details className="quota-history">
-            <summary>本站点调额记录</summary>
-            {displayed.records.length ? (
-              <ul>
-                {displayed.records.map((entry) => (
-                  <li key={entry.id}>
-                    <strong>
-                      {metrics[entry.result.metric].name} ·{" "}
-                      {entry.result.action === "grant"
-                        ? "赠送额度"
-                        : "修改上限"}
-                    </strong>
-                    <span>
-                      {quantity(entry.before.cap, entry.result.metric)} →{" "}
-                      {quantity(entry.result.cap, entry.result.metric)} ·{" "}
-                      {entry.reason}
-                    </span>
-                    <small>
-                      {new Date(entry.createdAt).toLocaleString("zh-CN")}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">此站点暂无调额记录。</p>
-            )}
-          </details>
+          <Card className="quota-history-card">
+            <details className="quota-history">
+              <summary>本站点调额记录</summary>
+              {displayed.records.length ? (
+                <ul>
+                  {displayed.records.map((entry) => (
+                    <li key={entry.id}>
+                      <strong>
+                        {metrics[entry.result.metric].name} ·{" "}
+                        {entry.result.action === "grant"
+                          ? "赠送额度"
+                          : "修改上限"}
+                      </strong>
+                      <span>
+                        {quantity(entry.before.cap, entry.result.metric)} →{" "}
+                        {quantity(entry.result.cap, entry.result.metric)} ·{" "}
+                        {entry.reason}
+                      </span>
+                      <small>
+                        {new Date(entry.createdAt).toLocaleString("zh-CN")}
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">此站点暂无调额记录。</p>
+              )}
+            </details>
+          </Card>
         </>
       )}
       {site && editing && (
         <QuotaEditor
-          row={editing}
+          row={editing.row}
+          returnFocus={editing.trigger}
           organizationId={organizationId}
           site={site}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setNotice(metrics[editing.metric].name + "额度已更新。");
+            setNotice(metrics[editing.row.metric].name + "额度已更新。");
             setError("");
             setLoading(true);
             setRevision((n) => n + 1);

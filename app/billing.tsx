@@ -1,5 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {
+  Button,
+  Card,
+  DataTable,
+  Dialog,
+  Notice,
+  SelectField,
+  StatusBadge,
+} from "./ui";
 type Data = Record<string, any>;
 const money = (cents: number | null | undefined) =>
   cents == null
@@ -117,25 +126,15 @@ function BillingDialog({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
-    return () => {
-      ref.current?.close();
-    };
-  }, []);
   return (
-    <dialog
-      ref={ref}
+    <Dialog
       className="billing-modal"
-      aria-label={label}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) onClose();
-      }}
+      label={label}
+      busy={busy}
+      onClose={onClose}
     >
       {children}
-    </dialog>
+    </Dialog>
   );
 }
 
@@ -199,19 +198,18 @@ export function TenantBilling({
   };
   if (!data)
     return (
-      <section className="panel">
+      <Card>
         {error ? (
-          <p role="alert" className="notice error">
+          <Notice tone="critical">
             {error}
-            <button onClick={load}>重试</button>
-          </p>
+            <Button onClick={load}>重试</Button>
+          </Notice>
         ) : (
           "正在读取站点套餐…"
         )}
-      </section>
+      </Card>
     );
-  if (!data.selected)
-    return <section className="panel">此组织暂无站点。</section>;
+  if (!data.selected) return <Card>此组织暂无站点。</Card>;
   const usage = data.commerce?.usage,
     account = data.account,
     subscriptions = data.commerce?.channelSubscriptions?.subscriptions ?? [];
@@ -256,24 +254,19 @@ export function TenantBilling({
   return (
     <div className="billing-content">
       <div className="billing-site-row">
-        <label>
-          站点
-          <select
-            aria-label="计费站点"
-            disabled={busy}
-            value={data.selected.id}
-            onChange={(e) => setSiteId(e.target.value)}
-          >
-            {data.sites.map((s: Data) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="badge">
+        <SelectField
+          label="计费站点"
+          options={data.sites.map((site: Data) => ({
+            value: site.id,
+            label: site.name,
+          }))}
+          value={data.selected.id}
+          disabled={busy}
+          onChange={setSiteId}
+        />
+        <StatusBadge>
           {data.environment === "TEST" ? "测试环境" : "正式环境"}
-        </span>
+        </StatusBadge>
         <span className="mono">{data.selected.id}</span>
         <span>
           {account?.provider ??
@@ -281,7 +274,7 @@ export function TenantBilling({
               ? "DODO"
               : "SHOPIFY")}
         </span>
-        <button
+        <Button
           className="secondary"
           disabled={busy || !editable}
           onClick={() =>
@@ -295,26 +288,18 @@ export function TenantBilling({
           }
         >
           核实订阅状态
-        </button>
+        </Button>
       </div>
-      {error && (
-        <p role="alert" className="notice error">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="notice">
-          {notice}
-        </p>
-      )}
+      {error && <Notice tone="critical">{error}</Notice>}
+      {notice && <Notice tone="success">{notice}</Notice>}
       {!data.canMutate && (
-        <p className="notice">
+        <Notice>
           {data.selected.integrationPlatform === "shopify"
             ? "Shopify 站点在这里查看合同；套餐变更由 Shopify 付款流程处理。"
             : "此站点尚未开放 Dodo 付款，请先完成支付配置。"}
-        </p>
+        </Notice>
       )}
-      <section className="panel billing-total">
+      <Card className="billing-total">
         <div>
           <span>月度订阅合计</span>
           <h2>
@@ -323,15 +308,15 @@ export function TenantBilling({
         </div>
         <p>各渠道独立续费，税费与实际扣款以支付方账单为准。</p>
         <span className="muted">最近核实 {date(account?.lastSyncedAt)}</span>
-      </section>
-      <section className="panel" aria-label="邮件套餐">
+      </Card>
+      <Card aria-label="邮件套餐">
         <div className="billing-card-heading">
           <div>
             <h2>
               邮件套餐{" "}
-              <span className="badge">
+              <StatusBadge>
                 {names[account?.status ?? "NONE"] ?? account?.status}
-              </span>
+              </StatusBadge>
             </h2>
             <p>
               {email?.name ?? account?.planKey ?? "免费套餐"} ·{" "}
@@ -344,13 +329,13 @@ export function TenantBilling({
               {account?.cancelAtPeriodEnd ? "权益结束" : "下次续费"}{" "}
               {date(account?.currentPeriodEnd)}
             </small>
-            <button
+            <Button
               className="secondary"
               disabled={!editable || busy}
               onClick={() => open("EMAIL")}
             >
               更换邮件套餐
-            </button>
+            </Button>
           </div>
         </div>
         <div className="billing-email-meters">
@@ -367,29 +352,25 @@ export function TenantBilling({
           />
         </div>
         {data.commerce?.scheduledPlanKey && (
-          <p className="notice">
+          <Notice>
             已预约下期切换：
             {data.plans.find(
               (p: Data) => p.key === data.commerce.scheduledPlanKey,
             )?.name ?? data.commerce.scheduledPlanKey}
-          </p>
+          </Notice>
         )}
-      </section>
+      </Card>
       <div className="billing-channel-grid">
         {["SMS", "WHATSAPP"].map((ch) => {
           const s = subscriptions.find((s: Data) => s.channel === ch);
           const p = data.plans.find((p: Data) => p.key === s?.planKey);
           return (
-            <section
-              className="panel"
-              key={ch}
-              aria-label={names[ch] + "月套餐"}
-            >
+            <Card key={ch} aria-label={names[ch] + "月套餐"}>
               <h2>
                 {names[ch]} 月套餐{" "}
-                <span className="badge">
+                <StatusBadge>
                   {names[s?.status ?? "NONE"] ?? s?.status}
-                </span>
+                </StatusBadge>
               </h2>
               <p>
                 {money(s?.priceCents)} / 月{ch === "SMS" ? " · 美国" : ""}
@@ -403,32 +384,30 @@ export function TenantBilling({
                 limit={s?.units}
                 bonus={s?.bonusUnits}
               />
-              {s?.syncFailed && (
-                <p className="notice">订阅核实延迟，额度暂不展示。</p>
-              )}
+              {s?.syncFailed && <Notice>订阅核实延迟，额度暂不展示。</Notice>}
               <p>
                 {s?.cancelAtPeriodEnd ? "权益结束" : "下次续费"}{" "}
                 {date(s?.currentPeriodEnd)}
               </p>
               {s?.scheduledPlanKey && (
-                <p className="notice">
+                <Notice>
                   已预约下期变更：
                   {data.plans.find((p: Data) => p.key === s.scheduledPlanKey)
                     ?.name ?? s.scheduledPlanKey}
-                </p>
+                </Notice>
               )}
-              <button
+              <Button
                 className="secondary"
                 disabled={!editable || busy}
                 onClick={() => open(ch)}
               >
                 更换 {names[ch]} 套餐
-              </button>
-            </section>
+              </Button>
+            </Card>
           );
         })}
       </div>
-      <section className="panel" aria-label="Web Push">
+      <Card aria-label="Web Push">
         <h2>Web Push</h2>
         <Meter
           label="本期发送（含预留）"
@@ -438,10 +417,10 @@ export function TenantBilling({
         <p className="muted">
           沿用当前站点权益；独立售价确认后再开放订阅管理。
         </p>
-      </section>
+      </Card>
       <div className="billing-card-heading">
         <p>CRM、数据分析、A/B 测试免费；技术专家服务按付费套餐权益提供。</p>
-        <button
+        <Button
           className="secondary"
           disabled={!editable || busy}
           onClick={() => {
@@ -450,21 +429,21 @@ export function TenantBilling({
           }}
         >
           赠送本期额度
-        </button>
+        </Button>
       </div>
       {owner && (
-        <button
+        <Button
           className="secondary"
           onClick={() => setPriceEditor(!priceEditor)}
         >
           {priceEditor ? "收起专属定价" : "为此站点创建专属价格"}
-        </button>
+        </Button>
       )}
       {priceEditor && (
         <PricingManager role={role} scopeSiteId={data.selected.id} />
       )}
       {(data.terms ?? []).length > 0 && (
-        <section className="panel">
+        <Card>
           <h2>限时专属价格</h2>
           {data.terms.map((t: Data) => (
             <p key={t.id}>
@@ -482,9 +461,9 @@ export function TenantBilling({
                     : "按约定等待切换"}
             </p>
           ))}
-        </section>
+        </Card>
       )}
-      <section className="panel">
+      <Card>
         <h2>电话号码</h2>
         {data.numbers.length ? (
           data.numbers.map((n: Data) => (
@@ -505,8 +484,8 @@ export function TenantBilling({
             · {c.status}
           </p>
         ))}
-      </section>
-      <section className="panel">
+      </Card>
+      <Card>
         <h2>额度赠送记录</h2>
         {data.grants.length ? (
           data.grants.map((g: Data) => (
@@ -518,10 +497,10 @@ export function TenantBilling({
         ) : (
           <p className="muted">暂无赠送额度。</p>
         )}
-      </section>
-      <section className="panel">
+      </Card>
+      <Card>
         <h2>计费操作记录</h2>
-        <div className="table-wrap">
+        <DataTable label="订阅操作记录">
           <table>
             <thead>
               <tr>
@@ -549,8 +528,8 @@ export function TenantBilling({
               ))}
             </tbody>
           </table>
-        </div>
-      </section>
+        </DataTable>
+      </Card>
       {channel && (
         <BillingDialog
           label="更换套餐"
@@ -561,11 +540,7 @@ export function TenantBilling({
           }}
         >
           <h2>{names[channel]} 套餐与续订</h2>
-          {error && (
-            <p role="alert" className="notice error">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="critical">{error}</Notice>}
           <p>变更不会重置已使用额度。请先查看价格和生效时间。</p>
           <form
             onSubmit={(e) => {
@@ -658,7 +633,7 @@ export function TenantBilling({
               />
             </label>
             {quote && (
-              <div className="notice">
+              <Notice>
                 <p>
                   本次应收：{money(quote.result.amountCents)} · 下期月费：
                   {money(quote.result.nextPriceCents)}
@@ -681,10 +656,10 @@ export function TenantBilling({
                     。已取消续订时不会自动恢复续订。
                   </p>
                 )}
-              </div>
+              </Notice>
             )}
             <div className="actions">
-              <button
+              <Button
                 type="button"
                 className="secondary"
                 disabled={busy}
@@ -694,24 +669,24 @@ export function TenantBilling({
                 }}
               >
                 关闭
-              </button>
+              </Button>
               {quote && (
-                <button
+                <Button
                   type="button"
                   className="secondary"
                   disabled={busy}
                   onClick={() => setQuote(null)}
                 >
                   重新选择
-                </button>
+                </Button>
               )}
-              <button disabled={busy || !planKey || reason.length < 5}>
+              <Button disabled={busy || !planKey || reason.length < 5}>
                 {quote ? "确认套餐变更" : "预览费用"}
-              </button>
+              </Button>
             </div>
             <div className="actions billing-renewal-actions">
               {["cancel", "resume", "cancel-scheduled"].map((action) => (
-                <button
+                <Button
                   key={action}
                   type="button"
                   className="secondary"
@@ -740,7 +715,7 @@ export function TenantBilling({
                       } as Data
                     )[action]
                   }
-                </button>
+                </Button>
               ))}
             </div>
           </form>
@@ -753,11 +728,7 @@ export function TenantBilling({
           onClose={() => setGrant(false)}
         >
           <h2>赠送本期额度</h2>
-          {error && (
-            <p role="alert" className="notice error">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="critical">{error}</Notice>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -820,15 +791,15 @@ export function TenantBilling({
               />
             </label>
             <div className="actions">
-              <button
+              <Button
                 type="button"
                 className="secondary"
                 disabled={busy}
                 onClick={() => setGrant(false)}
               >
                 取消
-              </button>
-              <button disabled={busy || !data.periods.length}>确认赠送</button>
+              </Button>
+              <Button disabled={busy || !data.periods.length}>确认赠送</Button>
             </div>
           </form>
         </BillingDialog>
@@ -873,8 +844,7 @@ export function PricingManager({
       setBusy(false);
     }
   };
-  if (!data)
-    return <section className="panel">{error || "正在读取套餐目录…"}</section>;
+  if (!data) return <Card>{error || "正在读取套餐目录…"}</Card>;
   const base = data.plans.find((p: Data) => p.key === baseKey);
   return (
     <div className="billing-content">
@@ -882,15 +852,15 @@ export function PricingManager({
         <div>
           <h2>
             套餐与定价{" "}
-            <span className="badge">
+            <StatusBadge>
               {data.environment === "TEST" ? "测试环境" : "正式环境"}
-            </span>
+            </StatusBadge>
           </h2>
           <p>
             新价格以版本发布。已有订阅保留原合同，可单独为客户创建专属价格。
           </p>
         </div>
-        <button
+        <Button
           disabled={role !== "OWNER" || busy}
           onClick={() => {
             setDraft(true);
@@ -898,21 +868,13 @@ export function PricingManager({
           }}
         >
           新建价格版本
-        </button>
+        </Button>
       </div>
-      {error && (
-        <p role="alert" className="notice error">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="notice">
-          {notice}
-        </p>
-      )}
-      <section className="panel">
+      {error && <Notice tone="critical">{error}</Notice>}
+      {notice && <Notice tone="success">{notice}</Notice>}
+      <Card>
         <h2>标准套餐</h2>
-        <div className="table-wrap">
+        <DataTable label="套餐价格版本">
           <table>
             <thead>
               <tr>
@@ -947,11 +909,11 @@ export function PricingManager({
                 ))}
             </tbody>
           </table>
-        </div>
-      </section>
-      <section className="panel">
+        </DataTable>
+      </Card>
+      <Card>
         <h2>价格版本与专属价格</h2>
-        <div className="table-wrap">
+        <DataTable label="站点专属价格">
           <table>
             <thead>
               <tr>
@@ -981,7 +943,7 @@ export function PricingManager({
                       : ""}
                   </td>
                   <td>
-                    <button
+                    <Button
                       className="secondary"
                       disabled={
                         role !== "OWNER" || busy || v.state === "RETIRED"
@@ -989,16 +951,16 @@ export function PricingManager({
                       onClick={() => setSelected(v)}
                     >
                       {v.state === "PUBLISHED" ? "停售新购买" : "核实并发布"}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </DataTable>
         {!data.versions.length && <p className="muted">暂无新增价格版本。</p>}
-      </section>
-      <section className="panel">
+      </Card>
+      <Card>
         <h2>价格操作记录</h2>
         {(data.operations ?? []).map((r: Data) => (
           <p key={r.id}>
@@ -1010,7 +972,7 @@ export function PricingManager({
         {!(data.operations ?? []).length && (
           <p className="muted">暂无价格操作记录。</p>
         )}
-      </section>
+      </Card>
       {draft && (
         <BillingDialog
           label="新建价格版本"
@@ -1018,11 +980,7 @@ export function PricingManager({
           onClose={() => setDraft(false)}
         >
           <h2>新建价格版本</h2>
-          {error && (
-            <p role="alert" className="notice error">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="critical">{error}</Notice>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1132,15 +1090,15 @@ export function PricingManager({
               <textarea name="reason" minLength={5} maxLength={1000} required />
             </label>
             <div className="actions">
-              <button
+              <Button
                 type="button"
                 className="secondary"
                 disabled={busy}
                 onClick={() => setDraft(false)}
               >
                 取消
-              </button>
-              <button disabled={busy || !base}>保存草稿</button>
+              </Button>
+              <Button disabled={busy || !base}>保存草稿</Button>
             </div>
           </form>
         </BillingDialog>
@@ -1156,11 +1114,7 @@ export function PricingManager({
               ? "停售此版本的新购买"
               : "核实并发布价格"}
           </h2>
-          {error && (
-            <p role="alert" className="notice error">
-              {error}
-            </p>
-          )}
+          {error && <Notice tone="critical">{error}</Notice>}
           <p>
             {selected.name} · {money(selected.priceCents)} / 月
           </p>
@@ -1202,17 +1156,17 @@ export function PricingManager({
               <textarea name="reason" minLength={5} maxLength={1000} required />
             </label>
             <div className="actions">
-              <button
+              <Button
                 type="button"
                 className="secondary"
                 disabled={busy}
                 onClick={() => setSelected(null)}
               >
                 取消
-              </button>
-              <button disabled={busy}>
+              </Button>
+              <Button disabled={busy}>
                 确认{selected.state === "PUBLISHED" ? "停售" : "核实发布"}
-              </button>
+              </Button>
             </div>
           </form>
         </BillingDialog>
